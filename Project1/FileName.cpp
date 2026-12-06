@@ -2,6 +2,7 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include <stdexcept>
 
 using namespace std;
 
@@ -65,6 +66,71 @@ private:
     vector<unique_ptr<Node>> ChildList;
 };
 
+class FileSystem {
+public:
+    void save(ostream& out) const;
+    void load(istream& in);
+
+    FileSystem() {
+        root = make_unique<Directory>("/", nullptr);
+        currentDir = root.get();
+    }
+
+    void ls() const {
+        currentDir->list();
+    }
+
+    void cd(const string& name) {
+        if (name == "..") {
+            if (currentDir->getParent() != nullptr) {
+                currentDir = currentDir->getParent();
+                return;
+            }
+            else { throw runtime_error("You already are at the root"); }
+        }
+
+        if (name == "/") {
+            while (currentDir->getParent() != nullptr) {
+                currentDir = currentDir->getParent();
+            }
+            return;
+        }
+
+        Node* node = currentDir->findChild(name);
+        if (node == nullptr) { throw runtime_error("Directory not found"); }
+
+        Directory* target = dynamic_cast<Directory*>(node);
+        if (target != nullptr) {
+            currentDir = target;
+        }
+        else { throw runtime_error("Not a directory"); }
+    }
+
+    void mkdir(string Name) {
+        if (currentDir->findChild(Name) == nullptr) {
+            currentDir->add(make_unique<Directory>(Name, currentDir));
+        }
+        else { throw runtime_error("Folder already exists"); }
+    }
+
+    void rm(const string& name ) {
+        if (currentDir->findChild(name) != nullptr) {
+                currentDir->remove(name);
+        }
+        else { throw runtime_error("Directory not found"); }
+    }
+
+private:
+    unique_ptr<Directory> root;
+    Directory* currentDir;
+};
+
+class Shell {
+public:
+    void run();
+    void executeCommand(const string& command);
+};
+
 class File : public Node {
 public:
     virtual string read() const = 0;
@@ -97,19 +163,22 @@ public:
     void decrypt();
 };
 
-class FileSystem {
-public:
-    void save(ostream& out) const;
-    void load(istream& in);
-};
-
-class Shell {
-public:
-    void run();
-    void executeCommand(const string& command);
-};
-
 int main() {
+    FileSystem fs;
+
+    try {
+        fs.mkdir("files");
+        fs.mkdir("adam");
+        fs.cd("fiales");
+        fs.mkdir("epstin files");
+        fs.cd("/");
+    }
+    catch (const exception& e) {
+        cout << "Error: " << e.what() << endl;
+    }
+
+    cout << "Zawartosc katalogu:" << endl;
+    fs.ls();
 
     return 0;
 }
