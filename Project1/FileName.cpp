@@ -3,6 +3,7 @@
 #include <string>
 #include <vector>
 #include <stdexcept>
+#include <sstream>
 
 using namespace std;
 
@@ -80,6 +81,26 @@ public:
         currentDir->list();
     }
 
+    void pwd() const {
+        Directory* tempDir = currentDir;
+        vector<Directory*> dirPath;
+
+        if (currentDir->getParent() == nullptr) {
+            cout << "/" << endl;
+            return;
+        }
+
+        while (tempDir->getParent() != nullptr) {
+            dirPath.push_back(tempDir);
+            tempDir = tempDir->getParent();
+        }
+
+        for (size_t i = dirPath.size(); i > 0; i--) {
+            cout << "/" << dirPath[i - 1]->getName();
+        }
+        cout << endl;
+    }
+
     void cd(const string& name) {
         if (name == "..") {
             if (currentDir->getParent() != nullptr) {
@@ -127,8 +148,64 @@ private:
 
 class Shell {
 public:
-    void run();
-    void executeCommand(const string& command);
+    void run() {
+        string line;
+
+        while (canExecute) {
+            cout << "$ ";
+            getline(cin, line);
+            try {
+                executeCommand(line);
+            }
+            catch (const exception& e) {
+                cout << "Error: " << e.what() << endl;
+            }
+        }
+    }
+
+    void executeCommand(const string& line) {
+        vector<string> command;
+        string token;
+
+        istringstream iss(line);
+        while (iss >> token) {
+            command.push_back(token);
+        }
+
+        if (command.empty()) {
+            return;
+        }
+
+        if (command[0] == "exit") {
+            canExecute = false;
+        }
+        else if (command[0] == "ls") {
+            fs.ls();
+        }
+        else if (command[0] == "pwd") {
+            fs.pwd();
+        }
+        else if (command[0] == "cd") {
+            if (command.size() < 2) throw runtime_error("Directory was not given");
+            fs.cd(command[1]);
+        }
+        else if (command[0] == "rm") {
+            if (command.size() < 2) throw runtime_error("Directory was not given");
+            fs.rm(command[1]);
+        }
+        else if (command[0] == "mkdir") {
+            if (command.size() < 2) throw runtime_error("Directory was not given");
+            fs.mkdir(command[1]);
+        }
+        else {
+            throw runtime_error("Unknown command");
+        }
+    }
+
+private:
+    bool canExecute = 1;
+    FileSystem fs;
+    vector<string> history;
 };
 
 class File : public Node {
@@ -164,21 +241,8 @@ public:
 };
 
 int main() {
-    FileSystem fs;
-
-    try {
-        fs.mkdir("files");
-        fs.mkdir("adam");
-        fs.cd("fiales");
-        fs.mkdir("epstin files");
-        fs.cd("/");
-    }
-    catch (const exception& e) {
-        cout << "Error: " << e.what() << endl;
-    }
-
-    cout << "Zawartosc katalogu:" << endl;
-    fs.ls();
+    Shell sh;
+    sh.run();
 
     return 0;
 }
