@@ -4,3 +4,12 @@
 
 /.vs
 /Project1/.vs
+
+x64/
+Debug/
+Release/
+.vs/
+*.user
+*.exe
+*.pdb
+*.obj
