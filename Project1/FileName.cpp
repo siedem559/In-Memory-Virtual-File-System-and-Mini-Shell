@@ -7,6 +7,14 @@
 
 using namespace std;
 
+
+/*TODO:
+ rekurencyjne usuwanie
+ ls (directory)
+ dodać komentarze
+ dynamiczne imitacje plików
+*/
+
 class Node {
 public:
     virtual ~Node() = default;
@@ -137,7 +145,7 @@ public:
     void rm(const string& name ) {
         if (currentDir->findChild(name) != nullptr) {
                 currentDir->remove(name);
-        }
+        } //ToDo rekurencyjnie usunac z wszystkich dzieci
         else { throw runtime_error("Directory not found"); }
     }
 
